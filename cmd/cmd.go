@@ -902,9 +902,13 @@ func RunHandler(cmd *cobra.Command, args []string) error {
 		opts.KeepAlive = &api.Duration{Duration: d}
 	}
 
-	profile, err := cmd.Flags().GetBool("profile")
-	if err != nil {
-		return err
+	// The run command defines --profile, but RunHandler is also exercised by
+	// tests with commands that do not; treat an undefined flag as off.
+	profile := false
+	if cmd.Flags().Lookup("profile") != nil {
+		if profile, err = cmd.Flags().GetBool("profile"); err != nil {
+			return err
+		}
 	}
 	opts.Profile = profile
 
