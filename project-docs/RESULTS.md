@@ -65,9 +65,18 @@ ollama stats --summary
 > 초기 측정은 모델을 실제로 돌리는 **러너 프로세스(`llama-server`)를 빠뜨려** RAM이 서버 프로세스(약 50 MB)만 잡혔다. 7절에서 Windows 측정 중 발견됐고, macOS도 동일함을 확인해 #29로 수정했다. 아래는 수정 후 기준이다.
 
 - macOS 러너도 `llama-server`다(`.../lib/ollama/llama-server`). `isOllamaProcessName`이 `ollama`만 매칭해 러너가 빠졌던 것을, #29에서 `llama-server`까지 포함하도록 고쳤다(실행 경로에 `ollama`가 있는지로 오탐 방지).
-- **RAM**: 수정 후 러너가 포함된다. llama3.2:1b 로드 시 서버 약 47 MB + 러너 약 1369 MB로, 측정값이 약 **1.4 GB**로 교정됐다(이전 약 0.05 GB). RAM이 이제 로드된 모델 크기를 반영한다.
-- **CPU**: 러너를 포함해도 macOS의 프로세스 CPU는 낮게 유지된다. Apple Silicon에서는 추론이 **Metal(GPU)** 에서 수행되므로 실제 연산 부하는 GPU 사용률(3절, 70~100%)로 나타나고, 프로세스 CPU는 토큰 디코딩·입출력 수준에 그친다. (초기 "CPU ~0%" 관찰 자체는 유효하나 러너 누락과 겹쳐 오해 소지가 있었다.)
-- 모델별 CPU·RAM의 avg/peak(생성 중) 정밀 수치는 메모리 여유 환경에서 재측정해 갱신 예정이다.
+macOS에서 수정된 CLI로 재측정한 모델별 평균(각 3회):
+
+| 모델 | RAM peak | CPU avg | CPU peak |
+|---|---|---|---|
+| llama3.2:1b | **1.4 GB** | 1% | 17% |
+| llama3.2:3b | **2.2 GB** | 1% | 13% |
+| llama3.1:8b | **4.7 GB** | 1% | 13% |
+
+- macOS 러너도 `llama-server`다(`.../lib/ollama/llama-server`). `isOllamaProcessName`이 `ollama`만 매칭해 러너가 빠졌던 것을, #29에서 `llama-server`까지 포함하도록 고쳤다(실행 경로에 `ollama`가 있는지로 오탐 방지).
+- **RAM — 모델 크기에 비례**: 러너를 포함하니 RAM이 로드된 모델 크기를 반영한다(1.4 → 2.2 → 4.7 GB). 수정 전에는 서버 프로세스만 잡혀 세 모델 모두 약 0.05 GB로 나왔다. 값은 모델 파일 크기(1.3 / 2.0 / 4.9 GB)와 같은 추세다.
+- **CPU — 낮게 유지(Metal)**: 러너를 포함해도 프로세스 CPU 평균은 약 1%다. Apple Silicon에서는 추론이 **Metal(GPU)** 에서 수행되므로 실제 연산 부하는 GPU 사용률(3절, 70~100%)로 나타나고, 프로세스 CPU는 토큰 디코딩·입출력 수준에 그친다. peak(11~20%)는 모델 로드·디코딩 순간의 짧은 스파이크다.
+- 즉 "CPU/RAM은 Ollama 프로세스(서버+러너)만, GPU는 시스템 전체" 설계가 수정 후 의도대로 동작한다.
 
 ## 5. 결과 ③ 처리량(tok/s) — Windows 재측정
 
