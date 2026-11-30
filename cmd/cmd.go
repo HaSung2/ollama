@@ -2153,6 +2153,7 @@ func chat(cmd *cobra.Command, opts runOptions) (*api.Message, error) {
 	if opts.Profile || profile {
 		if cmd.Context().Err() == nil {
 			profRes.Print(os.Stderr)
+			saveProfileStats(opts.Model, lastUserContent(opts.Messages), latest.Metrics, profRes)
 		}
 	}
 	return &api.Message{Role: role, Thinking: thinkingContent.String(), Content: fullResponse.String()}, nil
@@ -2294,6 +2295,7 @@ func generate(cmd *cobra.Command, opts runOptions) error {
 	if opts.Profile || profile {
 		if cmd.Context().Err() == nil {
 			profRes.Print(os.Stderr)
+			saveProfileStats(opts.Model, opts.Prompt, latest.Metrics, profRes)
 		}
 	}
 	ctx = context.WithValue(cmd.Context(), generateContextKey("context"), latest.Context)
