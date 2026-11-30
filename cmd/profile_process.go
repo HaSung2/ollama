@@ -11,15 +11,25 @@ import (
 )
 
 // isOllamaProcessName reports whether a process name belongs to the Ollama
-// server or a model runner. Both run the "ollama" binary, so the name is
-// exactly "ollama" (macOS/Linux) or "ollama.exe" (Windows). The match is
-// case-insensitive and ignores surrounding whitespace.
+// server or the model runner. The server is "ollama" / "ollama.exe", and the
+// runner Ollama spawns is "llama-server" / "llama-server.exe" (it is a separate
+// process holding the model weights, so the model's CPU and RAM live here). The
+// match is case-insensitive and ignores surrounding whitespace.
 //
 // "ollama app.exe" (the Windows tray app) and "ollama-dev" / "ollama-dev.exe"
 // (the CLI we build for testing) are deliberately excluded.
 func isOllamaProcessName(name string) bool {
 	n := strings.ToLower(strings.TrimSpace(name))
-	return n == "ollama" || n == "ollama.exe"
+	return n == "ollama" || n == "ollama.exe" ||
+		n == "llama-server" || n == "llama-server.exe"
+}
+
+// isRunnerName reports whether the name is the model runner (llama-server).
+// The name is generic to llama.cpp, so a runner is only counted after its
+// executable path is confirmed to belong to Ollama (see refresh).
+func isRunnerName(name string) bool {
+	n := strings.ToLower(strings.TrimSpace(name))
+	return n == "llama-server" || n == "llama-server.exe"
 }
 
 // ollamaUsage measures the CPU and RAM of the Ollama process tree. It caches
@@ -54,6 +64,15 @@ func (u *ollamaUsage) refresh() {
 		name, err := p.Name()
 		if err != nil || !isOllamaProcessName(name) {
 			continue
+		}
+		// "llama-server" is a generic llama.cpp name, so confirm the runner is
+		// Ollama's by its executable path before counting it. The server
+		// ("ollama") name is unambiguous and needs no path check.
+		if isRunnerName(name) {
+			exe, err := p.Exe()
+			if err != nil || !strings.Contains(strings.ToLower(exe), "ollama") {
+				continue
+			}
 		}
 		live[p.Pid] = true
 		if _, ok := u.seen[p.Pid]; !ok {

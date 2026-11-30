@@ -8,21 +8,41 @@ import (
 
 func TestIsOllamaProcessName(t *testing.T) {
 	cases := map[string]bool{
-		"ollama":         true,
-		"Ollama":         true,
-		"OLLAMA":         true,
-		"ollama.exe":     true,
-		"  ollama  ":     true, // trimmed
-		"ollama app.exe": false,
-		"ollama-dev":     false,
-		"ollama-dev.exe": false,
-		"ollamacli":      false,
-		"chrome":         false,
-		"":               false,
+		"ollama":           true,
+		"Ollama":           true,
+		"OLLAMA":           true,
+		"ollama.exe":       true,
+		"  ollama  ":       true, // trimmed
+		"llama-server":     true, // model runner (macOS/Linux)
+		"llama-server.exe": true, // model runner (Windows)
+		"Llama-Server":     true, // case-insensitive
+		"ollama app.exe":   false,
+		"ollama-dev":       false,
+		"ollama-dev.exe":   false,
+		"ollamacli":        false,
+		"llama-server-foo": false,
+		"chrome":           false,
+		"":                 false,
 	}
 	for name, want := range cases {
 		if got := isOllamaProcessName(name); got != want {
 			t.Errorf("isOllamaProcessName(%q) = %v, want %v", name, got, want)
+		}
+	}
+}
+
+func TestIsRunnerName(t *testing.T) {
+	cases := map[string]bool{
+		"llama-server":     true,
+		"llama-server.exe": true,
+		"LLAMA-SERVER":     true,
+		"ollama":           false,
+		"ollama.exe":       false,
+		"":                 false,
+	}
+	for name, want := range cases {
+		if got := isRunnerName(name); got != want {
+			t.Errorf("isRunnerName(%q) = %v, want %v", name, got, want)
 		}
 	}
 }
